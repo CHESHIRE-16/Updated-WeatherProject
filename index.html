@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bukidnon Weather Monitoring and Forecast System">
+  <title>Bukidnon Weather Monitoring System</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://tile.openstreetmap.org">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-icon">☁</div>
+      <div><strong>Bukidnon Weather</strong><small>MONITORING SYSTEM</small></div>
+    </div>
+    <div class="nav-label">MAIN MENU</div>
+    <nav class="nav-menu" aria-label="Main navigation">
+      <button class="nav-link active" data-page="dashboard"><span>▦</span> Dashboard</button>
+      <button class="nav-link" data-page="map"><span>⌖</span> Weather Map</button>
+      <button class="nav-link" data-page="forecast"><span>◷</span> Forecast</button>
+      <button class="nav-link" data-page="alerts"><span>⚑</span> Weather Alerts <i id="alertNavCount" class="nav-count">0</i></button>
+      <button class="nav-link" data-page="analytics"><span>▥</span> Analytics &amp; History</button>
+      <button class="nav-link" data-page="compare"><span>⇄</span> Compare Locations</button>
+    </nav>
+    <div class="sidebar-note">
+      <div class="note-icon">ℹ</div>
+      <strong>Weather information</strong>
+      <p>Weather values are provided by OpenWeather and may change over time.</p>
+    </div>
+    <div class="sidebar-footer">BUKIDNON, PHILIPPINES<br><span>Student project</span></div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="mobile-menu" id="mobileMenu" aria-label="Open navigation">☰</button>
+      <div><div class="eyebrow">WEATHER MONITORING</div><h1 id="pageTitle">Dashboard</h1></div>
+      <div class="top-actions">
+        <span class="connection" id="connectionStatus"><i></i> Waiting for data</span>
+        <button class="btn btn-light" id="refreshAll">↻ Refresh</button>
+      </div>
+    </header>
+
+    <div class="notice" id="setupNotice">
+      <strong>Setup required:</strong> Add your OpenWeather API key in <code>script.js</code> by replacing <code>YOUR_OPENWEATHER_API_KEY</code>. Do not publish a real key in a public GitHub repository.
+    </div>
+    <div class="status-message" id="statusMessage" role="status"></div>
+
+    <!-- DASHBOARD -->
+    <section class="page-section active" id="page-dashboard">
+      <div class="welcome-row">
+        <div><h2>Weather at a Glance</h2><p>Current conditions for your selected Bukidnon location.</p></div>
+        <select id="dashboardLocation" aria-label="Choose dashboard location"></select>
+      </div>
+      <div class="weather-hero card">
+        <div class="hero-main">
+          <div class="muted" id="currentPlace">Select a location</div>
+          <div class="temperature" id="currentTemp">--°</div>
+          <div class="condition" id="currentCondition">Waiting for weather data</div>
+          <div class="updated" id="currentUpdated">Last updated: --</div>
+        </div>
+        <div class="hero-icon" id="currentIcon">☁</div>
+        <div class="hero-stats">
+          <div class="stat"><span>Humidity</span><strong id="currentHumidity">--%</strong></div>
+          <div class="stat"><span>Wind speed</span><strong id="currentWind">-- km/h</strong></div>
+          <div class="stat"><span>Feels like</span><strong id="currentFeels">--°C</strong></div>
+          <div class="stat"><span>Rain chance</span><strong id="currentRain">--%</strong></div>
+        </div>
+      </div>
+      <div class="section-heading"><div><h2>Weather overview</h2><p>Key conditions at the selected location.</p></div></div>
+      <div class="metric-grid">
+        <article class="metric-card card"><div class="metric-top"><span>Temperature</span><b>🌡</b></div><strong id="metricTemp">--°C</strong><small>Current air temperature</small></article>
+        <article class="metric-card card"><div class="metric-top"><span>Humidity</span><b>💧</b></div><strong id="metricHumidity">--%</strong><small>Moisture in the air</small></article>
+        <article class="metric-card card"><div class="metric-top"><span>Wind speed</span><b>🌬</b></div><strong id="metricWind">-- km/h</strong><small>Current wind speed</small></article>
+        <article class="metric-card card"><div class="metric-top"><span>Pressure</span><b>◉</b></div><strong id="metricPressure">-- hPa</strong><small>Atmospheric pressure</small></article>
+      </div>
+      <div class="section-heading"><div><h2>Upcoming forecast</h2><p>A quick look at the next few days.</p></div><button class="text-button" data-goto="forecast">View forecast →</button></div>
+      <div class="forecast-strip card" id="dashboardForecast"><div class="empty-state">Forecast will appear after your API key is configured.</div></div>
+      <div class="section-heading"><div><h2>Weather map preview</h2><p>Choose a marker to view weather for that municipality.</p></div><button class="text-button" data-goto="map">Open map →</button></div>
+      <div id="dashboardMap" class="map-preview"></div>
+    </section>
+
+    <!-- MAP -->
+    <section class="page-section" id="page-map">
+      <div class="section-heading"><div><h2>Bukidnon Weather Map</h2><p>Explore municipalities and select a marker to load its weather.</p></div></div>
+      <div class="map-toolbar card">
+        <label for="mapLocation">Select location</label><select id="mapLocation"></select>
+        <label class="toggle-label"><input type="checkbox" id="rainLayerToggle"> Show rainfall layer</label>
+        <span class="muted small">Rain layer availability depends on your OpenWeather account/API access.</span>
+      </div>
+      <div id="mainMap" class="main-map"></div>
+      <div class="map-legend card"><strong>Map guide</strong><span>📍 Municipality marker</span><span>🔵 Selected location</span><span>🌧 Rainfall overlay (if available)</span></div>
+    </section>
+
+    <!-- FORECAST -->
+    <section class="page-section" id="page-forecast">
+      <div class="section-heading"><div><h2>Weather Forecast</h2><p>Forecast information for the selected municipality.</p></div><select id="forecastLocation"></select></div>
+      <div class="card forecast-summary"><div><span class="muted">Forecast location</span><h3 id="forecastPlace">--</h3></div><div><span class="muted">Forecast source</span><strong>OpenWeather 5-day / 3-hour forecast</strong></div></div>
+      <div class="section-heading"><div><h2>Next 24 hours</h2><p>Forecast intervals are provided in approximately three-hour steps.</p></div></div>
+      <div class="hourly-grid" id="hourlyForecast"><div class="empty-state card">Hourly forecast will appear here.</div></div>
+      <div class="section-heading"><div><h2>5-day forecast</h2><p>Daily summaries based on the available forecast intervals.</p></div></div>
+      <div class="daily-grid" id="dailyForecast"><div class="empty-state card">Daily forecast will appear here.</div></div>
+      <p class="footnote">Forecasts are estimates, not guarantees. Rain probability is shown only when returned by the API.</p>
+    </section>
+
+    <!-- ALERTS -->
+    <section class="page-section" id="page-alerts">
+      <div class="section-heading"><div><h2>Weather Alerts</h2><p>System-generated advisories based on forecast thresholds.</p></div><span class="pill" id="alertSummary">No alerts loaded</span></div>
+      <div class="alert-disclaimer">These are automated project advisories, not official PAGASA warnings. Always follow official government bulletins and local authorities.</div>
+      <div id="alertsList" class="alerts-list card"><div class="empty-state">Weather advisories will appear after forecast data loads.</div></div>
+      <div class="threshold-card card"><h3>Advisory rules used in this project</h3><ul><li>High rain probability: 70% or higher.</li><li>Strong wind: forecast wind speed of 10 m/s or higher.</li><li>High temperature: forecast temperature of 35°C or higher.</li><li>Thunderstorm: condition description includes thunderstorm.</li></ul><p class="footnote">These are demonstration thresholds selected for this student project. They are not official warning criteria.</p></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section class="page-section" id="page-analytics">
+      <div class="section-heading"><div><h2>Analytics &amp; History</h2><p>Review weather readings saved by this browser.</p></div><button class="btn btn-light" id="exportHistory">↓ Export CSV</button></div>
+      <div class="analytics-grid">
+        <article class="card chart-card"><h3>Temperature history</h3><canvas id="temperatureChart"></canvas></article>
+        <article class="card chart-card"><h3>Humidity history</h3><canvas id="humidityChart"></canvas></article>
+      </div>
+      <div class="section-heading"><div><h2>Saved weather records</h2><p>Records are stored locally in this browser using localStorage.</p></div><button class="text-button danger-text" id="clearHistory">Clear history</button></div>
+      <div class="table-wrap card"><table><thead><tr><th>Date and time</th><th>Location</th><th>Temperature</th><th>Humidity</th><th>Wind</th></tr></thead><tbody id="historyTable"><tr><td colspan="5" class="empty-cell">No saved records yet. Load weather to create a record.</td></tr></tbody></table></div>
+      <p class="footnote">History begins recording when the app successfully retrieves weather. It does not import historical weather from before the app was used.</p>
+    </section>
+
+    <!-- COMPARE -->
+    <section class="page-section" id="page-compare">
+      <div class="section-heading"><div><h2>Compare Locations</h2><p>Compare current weather across selected Bukidnon municipalities.</p></div><button class="btn btn-primary" id="loadCompare">↻ Update comparison</button></div>
+      <div class="compare-grid" id="compareGrid"><div class="empty-state card">Select Update comparison to load the weather for all locations.</div></div>
+      <p class="footnote">Comparisons are based on the latest successful API responses and may have slightly different retrieval times.</p>
+    </section>
+
+    <footer class="page-footer">Bukidnon Weather Monitoring and Forecast System · Student project · Weather data by OpenWeather · Map data © OpenStreetMap contributors</footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
